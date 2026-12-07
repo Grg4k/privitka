@@ -19,8 +19,13 @@ interface ILine {
 class Laptop implements IProduct {
     private String part1, part2, part3;
 
+    @Override
     public void setPart1(String part) { this.part1 = part; }
+
+    @Override
     public void setPart2(String part) { this.part2 = part; }
+
+    @Override
     public void setPart3(String part) { this.part3 = part; }
 
     @Override
@@ -31,6 +36,7 @@ class Laptop implements IProduct {
 
 // 3. Классы для сборки отдельных деталей
 class CaseStep implements ILineStep {
+    @Override
     public String buildProductPart() {
         System.out.println("Сборка: Устанавливаем корпус.");
         return "Алюминиевый корпус";
@@ -38,6 +44,7 @@ class CaseStep implements ILineStep {
 }
 
 class MotherboardStep implements ILineStep {
+    @Override
     public String buildProductPart() {
         System.out.println("Сборка: Устанавливаем материнскую плату.");
         return "Материнская плата Intel";
@@ -45,6 +52,7 @@ class MotherboardStep implements ILineStep {
 }
 
 class MonitorStep implements ILineStep {
+    @Override
     public String buildProductPart() {
         System.out.println("Сборка: Устанавливаем монитор.");
         return "Экран Full HD";
@@ -61,6 +69,7 @@ class AssemblyLine implements ILine {
         this.step3 = s3;
     }
 
+    @Override
     public IProduct assembleProduct(IProduct product) {
         System.out.println("Начало работы сборочной линии...");
         product.setPart1(step1.buildProductPart());
@@ -86,6 +95,6 @@ public class Task3_3 {
         IProduct myLaptop = line.assembleProduct(new Laptop());
 
         // Вывод результата
-        System.out.println(myLaptop.toString());
+        System.out.println(myLaptop);
     }
 }

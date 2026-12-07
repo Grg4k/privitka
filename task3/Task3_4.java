@@ -19,7 +19,7 @@ public class Task3_4 {
         System.out.println("Каталог: три книги добавлены");
 
         store.writeOffBook("222");
-        System.out.println("Списали книгу 222, статус = " + store.getBook("222").getStatus());
+        System.out.println("Списали книгу 222, в наличии = " + store.getBook("222").isAvailable());
 
         Request manual = store.createRequest("222");
         System.out.println("Создан вручную " + manual);
@@ -38,7 +38,7 @@ public class Task3_4 {
         store.addBooksToStock("222");
         System.out.println("Пополнили склад 222, открытых запросов: "
                 + store.getOpenRequests().size());
-        System.out.println("Статус книги 222 = " + store.getBook("222").getStatus());
+        System.out.println("Книга 222 в наличии = " + store.getBook("222").isAvailable());
 
         store.completeOrder(order1.getId());
         System.out.println("Заказ завершён, статус = "
@@ -66,14 +66,14 @@ public class Task3_4 {
     }
 
     private static int countRequestsOn(BookStore store, String isbn) {
-        int n = 0;
-        for (Request r : store.getOpenRequests())
-            if (r.getBook().getIsbn().equals(isbn)) n++;
-        return n;
+        int count = 0;
+        for (Request request : store.getOpenRequests()) {
+            if (request.getBook().getIsbn().equals(isbn)) count++;
+        }
+        return count;
     }
 }
 
-enum BookStatus { IN_STOCK, OUT_OF_STOCK }
 enum OrderStatus { NEW, DONE, CANCELLED }
 
 class Book {
@@ -81,7 +81,7 @@ class Book {
     private final String title;
     private final String author;
     private double price;
-    private BookStatus status = BookStatus.IN_STOCK;
+    private boolean inStock = true;
 
     Book(String isbn, String title, String author, double price) {
         this.isbn = isbn;
@@ -95,20 +95,20 @@ class Book {
     String getTitle() { return title; }
     String getAuthor() { return author; }
     double getPrice() { return price; }
-    BookStatus getStatus() { return status; }
 
     void setPrice(double price) {
         if (price < 0) throw new IllegalArgumentException("Цена < 0");
         this.price = price;
     }
 
-    boolean isAvailable() { return status == BookStatus.IN_STOCK; }
-    void restock() { status = BookStatus.IN_STOCK; }
-    void writeOff() { status = BookStatus.OUT_OF_STOCK; }
+    boolean isAvailable() { return inStock; }
+    void restock() { inStock = true; }
+    void writeOff() { inStock = false; }
 
     @Override
     public String toString() {
-        return "Book{" + isbn + ", \"" + title + "\", " + status + "}";
+        return "Book{" + isbn + ", \"" + title + "\", "
+                + (inStock ? "IN_STOCK" : "OUT_OF_STOCK") + "}";
     }
 }
 
@@ -156,7 +156,9 @@ class Order {
 
     boolean canComplete() {
         if (status != OrderStatus.NEW) return false;
-        for (Request r : pendingRequests) if (!r.isFulfilled()) return false;
+        for (Request request : pendingRequests) {
+            if (!request.isFulfilled()) return false;
+        }
         return true;
     }
 
@@ -195,35 +197,40 @@ class BookStore {
     }
 
     Book getBook(String isbn) {
-        Book b = catalogue.get(isbn);
-        if (b == null) throw new IllegalArgumentException("Нет такой книги: " + isbn);
-        return b;
+        Book book = catalogue.get(isbn);
+        if (book == null) throw new IllegalArgumentException("Нет такой книги: " + isbn);
+        return book;
     }
 
     void writeOffBook(String isbn) {
-        Book b = getBook(isbn);
-        if (!b.isAvailable()) throw new IllegalStateException("Уже отсутствует: " + isbn);
-        b.writeOff();
+        Book book = getBook(isbn);
+        if (!book.isAvailable()) throw new IllegalStateException("Уже отсутствует: " + isbn);
+        book.writeOff();
     }
 
     void addBooksToStock(String isbn) {
-        Book b = getBook(isbn);
-        b.restock();
-        for (Request r : requests)
-            if (r.getBook() == b && !r.isFulfilled()) r.fulfil();
+        Book book = getBook(isbn);
+        book.restock();
+        for (Request request : requests) {
+            if (request.getBook() == book && !request.isFulfilled()) {
+                request.fulfil();
+            }
+        }
     }
 
     Request createRequest(String isbn) {
-        Book b = getBook(isbn);
-        if (b.isAvailable()) throw new IllegalStateException("Книга в наличии: " + isbn);
-        Request r = new Request(nextRequestId++, b);
-        requests.add(r);
-        return r;
+        Book book = getBook(isbn);
+        if (book.isAvailable()) throw new IllegalStateException("Книга в наличии: " + isbn);
+        Request request = new Request(nextRequestId++, book);
+        requests.add(request);
+        return request;
     }
 
     List<Request> getOpenRequests() {
         List<Request> open = new ArrayList<>();
-        for (Request r : requests) if (!r.isFulfilled()) open.add(r);
+        for (Request request : requests) {
+            if (!request.isFulfilled()) open.add(request);
+        }
         return open;
     }
 
@@ -232,20 +239,22 @@ class BookStore {
             throw new IllegalArgumentException("Пустой заказ");
         Order order = new Order(nextOrderId++);
         for (String isbn : isbns) {
-            Book b = getBook(isbn);
-            Request r = null;
-            if (!b.isAvailable()) {
-                r = new Request(nextRequestId++, b);
-                requests.add(r);
+            Book book = getBook(isbn);
+            Request request = null;
+            if (!book.isAvailable()) {
+                request = new Request(nextRequestId++, book);
+                requests.add(request);
             }
-            order.addItem(b, !b.isAvailable(), r);
+            order.addItem(book, !book.isAvailable(), request);
         }
         orders.add(order);
         return order;
     }
 
     Order getOrder(int id) {
-        for (Order o : orders) if (o.getId() == id) return o;
+        for (Order order : orders) {
+            if (order.getId() == id) return order;
+        }
         throw new IllegalArgumentException("Нет заказа #" + id);
     }
 
