@@ -1,4 +1,4 @@
-package task3;
+package task_4;
 
 import java.util.ArrayList;
 import java.util.Arrays;
